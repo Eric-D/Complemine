@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#059669"/>
+  <!-- Lettre C stylisée -->
+  <path d="M 360 200 a 110 110 0 1 0 0 112 l -28 -16 a 78 78 0 1 1 0 -80 z" fill="#ffffff"/>
+  <!-- Feuille en haut à droite -->
+  <path d="M 360 140 q 30 -50 70 -30 q -10 50 -50 60 z" fill="#a7f3d0"/>
+</svg>

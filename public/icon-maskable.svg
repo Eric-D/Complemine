@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Fond pleine surface (zone de sûreté = 80% au centre) -->
+  <rect width="512" height="512" fill="#059669"/>
+  <!-- Lettre C centrée dans la safe zone (51-461) -->
+  <path d="M 340 220 a 90 90 0 1 0 0 92 l -23 -13 a 64 64 0 1 1 0 -66 z" fill="#ffffff"/>
+  <path d="M 340 175 q 26 -42 60 -25 q -8 42 -42 50 z" fill="#a7f3d0"/>
+</svg>

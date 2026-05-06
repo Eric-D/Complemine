@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Outils de session locale (BMAD, Claude Code) — non liés à l'application.
+.claude/
+_bmad/
+_bmad-output/
+
+# Données brutes téléchargées (régénérables via npm run data:download)
+data/raw/
+
+# foods.json est régénéré par `npm run data:build` mais on le commite pour
+# permettre `npm install && npm run dev` sans pipeline.
+# (Décommenter pour ignorer si la taille devient un problème.)
+# src/data/foods.json

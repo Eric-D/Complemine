@@ -1,0 +1,215 @@
+{
+  "_doc": "Combos classiques de complémentation. ingredients[].fdcId réfère à un FDC ID USDA SR Legacy. season = mois (1-12) où l'ingrédient frais est de saison en France ; null = sans contrainte saisonnière.",
+  "combos": [
+    {
+      "id": "riz-lentilles",
+      "name": "Riz et lentilles",
+      "subtitle": "Kichari indien — la complémentation la plus connue.",
+      "ingredients": [
+        { "fdcId": 172421, "grams": 100, "label": "Lentilles cuites" },
+        { "fdcId": 169704, "grams": 150, "label": "Riz brun cuit" }
+      ],
+      "season": null,
+      "tags": ["monde", "végétalien"]
+    },
+    {
+      "id": "houmous-pita",
+      "name": "Houmous et pita",
+      "subtitle": "Levant. Pois chiches + tahini + blé.",
+      "ingredients": [
+        { "fdcId": 172454, "grams": 80, "label": "Houmous (pois chiches + tahini)" },
+        { "fdcId": 174916, "grams": 60, "label": "Pain pita complet" }
+      ],
+      "season": null,
+      "tags": ["méditerranée", "végétalien"]
+    },
+    {
+      "id": "haricots-noirs-mais",
+      "name": "Haricots noirs et maïs",
+      "subtitle": "Combo méso-américain (rice & beans, succotash).",
+      "ingredients": [
+        { "fdcId": 175187, "grams": 100, "label": "Haricots noirs cuits" },
+        { "fdcId": 168539, "grams": 100, "label": "Maïs cuit" }
+      ],
+      "season": null,
+      "tags": ["amériques", "végétalien"]
+    },
+    {
+      "id": "haricots-rouges-riz",
+      "name": "Haricots rouges et riz",
+      "subtitle": "Caraïbes / Sud des États-Unis (red beans and rice).",
+      "ingredients": [
+        { "fdcId": 175194, "grams": 100, "label": "Haricots rouges (kidney) cuits" },
+        { "fdcId": 169704, "grams": 150, "label": "Riz brun cuit" }
+      ],
+      "season": null,
+      "tags": ["amériques", "végétalien"]
+    },
+    {
+      "id": "couscous-pois-chiches",
+      "name": "Couscous et pois chiches",
+      "subtitle": "Maghreb — le classique semoule + légumineuse.",
+      "ingredients": [
+        { "fdcId": 169700, "grams": 150, "label": "Couscous cuit" },
+        { "fdcId": 173757, "grams": 80, "label": "Pois chiches cuits" }
+      ],
+      "season": null,
+      "tags": ["maghreb", "végétalien"]
+    },
+    {
+      "id": "tofu-riz",
+      "name": "Tofu et riz",
+      "subtitle": "Asie de l'Est — base bol végétal.",
+      "ingredients": [
+        { "fdcId": 172475, "grams": 100, "label": "Tofu ferme" },
+        { "fdcId": 169704, "grams": 150, "label": "Riz brun cuit" }
+      ],
+      "season": null,
+      "tags": ["asie", "végétalien"]
+    },
+    {
+      "id": "tempeh-riz",
+      "name": "Tempeh et riz",
+      "subtitle": "Indonésie — soja fermenté complet en lui-même.",
+      "ingredients": [
+        { "fdcId": 174272, "grams": 80, "label": "Tempeh" },
+        { "fdcId": 169704, "grams": 150, "label": "Riz brun cuit" }
+      ],
+      "season": null,
+      "tags": ["asie", "végétalien"]
+    },
+    {
+      "id": "edamame-quinoa",
+      "name": "Edamame et quinoa",
+      "subtitle": "Bowl moderne. Quinoa déjà presque complet, edamame en renfort.",
+      "ingredients": [
+        { "fdcId": 168411, "grams": 80, "label": "Edamame préparé" },
+        { "fdcId": 168917, "grams": 150, "label": "Quinoa cuit" }
+      ],
+      "season": null,
+      "tags": ["moderne", "végétalien"]
+    },
+    {
+      "id": "pates-lentilles",
+      "name": "Pâtes aux lentilles",
+      "subtitle": "Italie populaire (pasta e lenticchie).",
+      "ingredients": [
+        { "fdcId": 169737, "grams": 150, "label": "Pâtes cuites" },
+        { "fdcId": 172421, "grams": 100, "label": "Lentilles cuites" }
+      ],
+      "season": null,
+      "tags": ["méditerranée", "végétalien"]
+    },
+    {
+      "id": "sarrasin-pois-chiches",
+      "name": "Sarrasin et pois chiches",
+      "subtitle": "Sans gluten naturellement.",
+      "ingredients": [
+        { "fdcId": 170686, "grams": 150, "label": "Sarrasin cuit" },
+        { "fdcId": 173757, "grams": 80, "label": "Pois chiches cuits" }
+      ],
+      "season": null,
+      "tags": ["sans-gluten", "végétalien"]
+    },
+    {
+      "id": "boulgour-pois-chiches",
+      "name": "Tabbouleh boulgour et pois chiches",
+      "subtitle": "Levant. Boulgour + pois chiches + persil.",
+      "ingredients": [
+        { "fdcId": 170287, "grams": 150, "label": "Boulgour cuit" },
+        { "fdcId": 173757, "grams": 80, "label": "Pois chiches cuits" }
+      ],
+      "season": [6, 7, 8, 9],
+      "tags": ["méditerranée", "végétalien", "été"]
+    },
+    {
+      "id": "avoine-amandes",
+      "name": "Porridge avoine et amandes",
+      "subtitle": "Petit-déjeuner — flocons d'avoine + amandes.",
+      "ingredients": [
+        { "fdcId": 169705, "grams": 50, "label": "Flocons d'avoine secs" },
+        { "fdcId": 170567, "grams": 20, "label": "Amandes" }
+      ],
+      "season": null,
+      "tags": ["petit-déjeuner", "végétalien"]
+    },
+    {
+      "id": "pain-cacahuete",
+      "name": "Pain complet et beurre de cacahuète",
+      "subtitle": "Snack rapide — protéines complémentaires en quelques secondes.",
+      "ingredients": [
+        { "fdcId": 172689, "grams": 60, "label": "Pain complet toasté" },
+        { "fdcId": 172470, "grams": 25, "label": "Beurre de cacahuète" }
+      ],
+      "season": null,
+      "tags": ["snack", "végétalien"]
+    },
+    {
+      "id": "pita-tahini-pois-chiches",
+      "name": "Falafel-style : pita, pois chiches, sésame",
+      "subtitle": "Assemblage falafel — la triade levantine.",
+      "ingredients": [
+        { "fdcId": 174916, "grams": 60, "label": "Pain pita complet" },
+        { "fdcId": 173757, "grams": 80, "label": "Pois chiches cuits" },
+        { "fdcId": 170189, "grams": 15, "label": "Tahini" }
+      ],
+      "season": null,
+      "tags": ["méditerranée", "végétalien"]
+    },
+    {
+      "id": "soja-spiruline",
+      "name": "Tofu et spiruline",
+      "subtitle": "Booster protéique. Spiruline en petite quantité (forte concentration).",
+      "ingredients": [
+        { "fdcId": 172475, "grams": 100, "label": "Tofu ferme" },
+        { "fdcId": 170495, "grams": 5, "label": "Spiruline séchée" }
+      ],
+      "season": null,
+      "tags": ["sport", "végétalien"]
+    },
+    {
+      "id": "soupe-pois-casses-pain",
+      "name": "Soupe de pois cassés et pain",
+      "subtitle": "Hiver — soupe traditionnelle française.",
+      "ingredients": [
+        { "fdcId": 172429, "grams": 200, "label": "Pois cassés cuits" },
+        { "fdcId": 172689, "grams": 50, "label": "Pain complet toasté" }
+      ],
+      "season": [11, 12, 1, 2],
+      "tags": ["hiver", "végétalien"]
+    },
+    {
+      "id": "salade-quinoa-graines",
+      "name": "Salade quinoa et graines de tournesol",
+      "subtitle": "Bowl rapide riche en magnésium.",
+      "ingredients": [
+        { "fdcId": 168917, "grams": 150, "label": "Quinoa cuit" },
+        { "fdcId": 170564, "grams": 15, "label": "Graines de tournesol" }
+      ],
+      "season": null,
+      "tags": ["moderne", "végétalien"]
+    },
+    {
+      "id": "pates-haricots-rouges",
+      "name": "Pasta e fagioli",
+      "subtitle": "Italie. Pâtes + haricots, classique paysan.",
+      "ingredients": [
+        { "fdcId": 169737, "grams": 120, "label": "Pâtes cuites" },
+        { "fdcId": 175187, "grams": 100, "label": "Haricots noirs cuits" }
+      ],
+      "season": null,
+      "tags": ["méditerranée", "végétalien"]
+    },
+    {
+      "id": "soupe-miso-tofu-riz",
+      "name": "Bol miso, tofu et riz",
+      "subtitle": "Japon. Trio de soja + céréale.",
+      "ingredients": [
+        { "fdcId": 172475, "grams": 80, "label": "Tofu ferme" },
+        { "fdcId": 169704, "grams": 150, "label": "Riz brun cuit" }
+      ],
+      "season": null,
+      "tags": ["asie", "végétalien"]
+    }
+  ]
+}
