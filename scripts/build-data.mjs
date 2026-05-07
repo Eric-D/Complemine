@@ -138,11 +138,18 @@ function makeTranslator(translations) {
       const k = m.toLowerCase();
       return words[k] ?? m;
     });
-    // 3) Restaurer les segments figés.
-    s = s.replace(/\u0001(\d+)\u0002/g, (_, n) => frozen[Number(n)]);
-    // 4) Accord en genre/nombre selon le nom-tête détecté.
+    // 3) Accord en genre/nombre selon le nom-tête détecté — appliqué AVANT
+    //    de restaurer les phrases figées, pour que celles-ci (qui portent
+    //    déjà leurs propres accords) ne soient pas réécrites avec un genre
+    //    issu d un autre nom-tête (ex : "haricots, graines mûres" où le
+    //    nom-tête "haricots" est mp mais "mûres" doit rester accordé à
+    //    "graines"). Les placeholders \u0001N\u0002 sont des chiffres entre
+    //    deux caractères de contrôle, pas des lettres : applyAgreement
+    //    (qui matche \p{L}+) les ignore par construction.
     const gender = detectGender(s);
     s = applyAgreement(s, gender);
+    // 4) Restaurer les segments figés.
+    s = s.replace(/\u0001(\d+)\u0002/g, (_, n) => frozen[Number(n)]);
     // 5) Nettoyage typographique.
     s = s.replace(/\s+,/g, ',');
     s = s.replace(/\s+/g, ' ').trim();

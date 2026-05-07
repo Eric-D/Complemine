@@ -9,6 +9,8 @@
  * pour permettre une comparaison directe par l'utilisateur.
  */
 
+import { isInSeason } from './seasonality.js';
+
 export const FAO_PATTERN_ADULT_2007 = {
   his: 15,
   ile: 30,
@@ -307,6 +309,336 @@ export function comboToFood(combo, foodsById) {
     combo_season: combo.season ?? null,
     combo_tags: combo.tags ?? [],
   };
+}
+
+/**
+ * Transforme une liste { food, grams } en aliment synthétique compatible
+ * avec les composants attendant un objet food (per_100g, score, radar, etc.).
+ * Différent de comboToFood car opère sur l'assiette dynamique de l'utilisateur,
+ * sans label custom par item — on prend food.name comme label.
+ *
+ * @param {Array<{food: object, grams: number}>} items
+ * @returns {object|null} food synthétique, ou null si vide.
+ */
+export function blendToFood(items, name = 'Mon assiette') {
+  if (!items || items.length === 0) return null;
+  let totalMass = 0;
+  const totals = {
+    protein: 0, his: 0, ile: 0, leu: 0, lys: 0,
+    met: 0, cys: 0, phe: 0, tyr: 0, thr: 0, trp: 0, val: 0,
+  };
+  const expanded = [];
+  for (const item of items) {
+    const factor = item.grams / 100;
+    totalMass += item.grams;
+    totals.protein += (item.food.per_100g.protein_g ?? 0) * factor;
+    for (const k of ['his', 'ile', 'leu', 'lys', 'met', 'cys', 'phe', 'tyr', 'thr', 'trp', 'val']) {
+      totals[k] += (item.food.per_100g[k] ?? 0) * factor;
+    }
+    expanded.push({ food: item.food, grams: item.grams, label: item.food.name });
+  }
+  if (totalMass <= 0) return null;
+  const scale = 100 / totalMass;
+  const per_100g = { protein_g: Math.round(totals.protein * scale * 100) / 100 };
+  for (const k of ['his', 'ile', 'leu', 'lys', 'met', 'cys', 'phe', 'tyr', 'thr', 'trp', 'val']) {
+    per_100g[k] = Math.round(totals[k] * scale);
+  }
+  return {
+    id: 'plate',
+    name,
+    name_en: '',
+    category: 'Mon assiette',
+    category_en: 'Plate',
+    source: 'plate',
+    per_100g,
+    is_plate: true,
+    // is_combo + combo_items réutilise le rendu existant des combos pour la liste d'ingrédients.
+    is_combo: true,
+    combo_id: 'plate',
+    combo_subtitle: '',
+    combo_items: expanded,
+    combo_total_mass: totalMass,
+  };
+}
+
+/**
+ * Portion par défaut pour le 1er aliment ajouté à une assiette vide :
+ * vise ~1/3 du besoin protéique journalier (= un repas).
+ * Bornée à [30, 500] g, arrondie à 5 g près.
+ */
+export function defaultPortionForFirst(food, dailyTarget) {
+  const p = food?.per_100g?.protein_g;
+  if (!p || p <= 0) return 100;
+  if (!dailyTarget || dailyTarget <= 0) return 100;
+  const targetProtein = dailyTarget / 3;
+  const grams = (targetProtein * 100) / p;
+  return Math.max(30, Math.min(500, Math.round(grams / 5) * 5));
+}
+
+/**
+ * Cherche par échantillonnage la portion (g) qui maximise l'AAS du blend
+ * `currentItems + { food, grams }`. Si l'AAS plateau au sommet, garde la
+ * plus petite portion (mass minimale pour le score maximal).
+ *
+ * Algorithme : précalcul des totaux courants une fois, puis boucle simple
+ * sur les portions candidates → ~40 itérations × 9 AA = négligeable.
+ */
+export function bestPortionForBlend(currentItems, food, options = {}) {
+  const { minG = 20, maxG = 250, step = 10 } = options;
+  const cp = food?.per_100g?.protein_g ?? 0;
+  if (cp <= 0) return 100;
+
+  // Totaux courants
+  let curProt = 0;
+  const cur = { his:0, ile:0, leu:0, lys:0, met_cys:0, phe_tyr:0, thr:0, trp:0, val:0 };
+  for (const it of currentItems) {
+    const f = it.grams / 100;
+    curProt += (it.food.per_100g.protein_g ?? 0) * f;
+    cur.his += (it.food.per_100g.his ?? 0) * f;
+    cur.ile += (it.food.per_100g.ile ?? 0) * f;
+    cur.leu += (it.food.per_100g.leu ?? 0) * f;
+    cur.lys += (it.food.per_100g.lys ?? 0) * f;
+    cur.met_cys += ((it.food.per_100g.met ?? 0) + (it.food.per_100g.cys ?? 0)) * f;
+    cur.phe_tyr += ((it.food.per_100g.phe ?? 0) + (it.food.per_100g.tyr ?? 0)) * f;
+    cur.thr += (it.food.per_100g.thr ?? 0) * f;
+    cur.trp += (it.food.per_100g.trp ?? 0) * f;
+    cur.val += (it.food.per_100g.val ?? 0) * f;
+  }
+  const cAA = {
+    his: food.per_100g.his ?? 0,
+    ile: food.per_100g.ile ?? 0,
+    leu: food.per_100g.leu ?? 0,
+    lys: food.per_100g.lys ?? 0,
+    met_cys: (food.per_100g.met ?? 0) + (food.per_100g.cys ?? 0),
+    phe_tyr: (food.per_100g.phe ?? 0) + (food.per_100g.tyr ?? 0),
+    thr: food.per_100g.thr ?? 0,
+    trp: food.per_100g.trp ?? 0,
+    val: food.per_100g.val ?? 0,
+  };
+  const aaKeys = Object.keys(FAO_PATTERN_ADULT_2007);
+
+  let bestG = minG;
+  let bestScore = -1;
+  for (let g = minG; g <= maxG; g += step) {
+    const f = g / 100;
+    const totProt = curProt + cp * f;
+    if (totProt <= 0) continue;
+    let minR = Infinity;
+    for (const aa of aaKeys) {
+      const r = ((cur[aa] + cAA[aa] * f) / totProt) / FAO_PATTERN_ADULT_2007[aa];
+      if (r < minR) minR = r;
+    }
+    if (minR > bestScore) {
+      bestScore = minR;
+      bestG = g;
+    }
+  }
+  return bestG;
+}
+
+// Catégories exclues des suggestions de complément : on ne suggère pas
+// des aliments qu'on n'utilise pas comme source protéique principale.
+const EXCLUDED_CATEGORIES_FOR_SUGGESTIONS = new Set(['Épices et herbes']);
+
+// Catégories où l'on doit écarter les versions "crues" : légumineuses et
+// céréales sont quasiment toujours mangées cuites, le profil AA d'une
+// version crue est artificiel pour une suggestion d'assiette.
+const CATEGORIES_REQUIRING_COOKED = new Set(['Légumineuses', 'Céréales et pâtes']);
+const RAW_NAME_RE = /\bcru[es]?\b|\braw\b|\bdry\b|\bdried\b/i;
+
+// Sous-produits industriels, mix non préparés et fausses viandes : pas
+// des aliments qu'on combine intuitivement à un repas. On les écarte des
+// suggestions (mais ils restent dans la liste générale si l'utilisateur
+// veut explicitement les ajouter).
+const INDUSTRIAL_NAME_RE =
+  /\bisolat|concentré|extrait|tourteau|repas\/tourteau|glandless|déshydraté granulé|partiellement dégraissé|protein concentrate|\bmeal\b|\bunprepared\b|\bextender\b|\bmeatless\b|\bimitation\b|substitut|incaparina|\bdry mix\b/i;
+
+function isCulinaryCandidate(food) {
+  if (EXCLUDED_CATEGORIES_FOR_SUGGESTIONS.has(food.category)) return false;
+  const name = food.name;
+  const nameEn = food.name_en ?? '';
+  if (INDUSTRIAL_NAME_RE.test(name) || INDUSTRIAL_NAME_RE.test(nameEn)) return false;
+  if (CATEGORIES_REQUIRING_COOKED.has(food.category)) {
+    if (RAW_NAME_RE.test(name) || RAW_NAME_RE.test(nameEn)) return false;
+  }
+  return true;
+}
+
+/**
+ * Borne haute de portion en g selon la densité protéique du candidat :
+ * un aliment très concentré (spiruline, soja cru) se mange en petite
+ * quantité, sinon la suggestion devient absurde culinairement.
+ */
+function maxGramsForFood(food) {
+  const p = food.per_100g.protein_g ?? 0;
+  if (p > 50) return 30;
+  if (p > 25) return 100;
+  if (p > 12) return 200;
+  return 250;
+}
+
+/**
+ * Classe les aliments par pertinence pour une assiette donnée.
+ *
+ * - Si l'assiette est non-vide : tri par gain d'AAS (Δ) à la portion optimale
+ *   de chaque candidat, tri secondaire par protéines apportées (utile quand
+ *   l'assiette est déjà à 100 %).
+ * - Si l'assiette est vide : tri par AAS seul. Si `seasonMonth` est fourni,
+ *   les aliments en saison ce mois remontent en tête.
+ *
+ * @param {Array<{food, grams}>} currentItems - assiette en cours
+ * @param {Array<object>} allFoods
+ * @param {{
+ *   topN?: number,
+ *   minG?: number, maxG?: number, step?: number,
+ *   culinaryOnly?: boolean,
+ *   minProteinContribution?: number,
+ *   seasonMonth?: number|null,
+ *   dailyTarget?: number|null,
+ * }} options
+ * @returns {Array<{food, optimalGrams, aas, delta_aas, originalLimiting,
+ *   coversOriginalLimiting, proteinContribution, inSeason}>}
+ */
+export function rankFoods(currentItems, allFoods, options = {}) {
+  const {
+    topN = Infinity,
+    minG = 20, maxG = 250, step = 10,
+    culinaryOnly = true,
+    minProteinContribution = 0,
+    seasonMonth = null,
+    dailyTarget = null,
+  } = options;
+
+  const aaKeys = Object.keys(FAO_PATTERN_ADULT_2007);
+
+  // Précalcul totaux de l'assiette courante
+  let curProt = 0;
+  const cur = { his:0, ile:0, leu:0, lys:0, met_cys:0, phe_tyr:0, thr:0, trp:0, val:0 };
+  for (const it of currentItems) {
+    const f = it.grams / 100;
+    curProt += (it.food.per_100g.protein_g ?? 0) * f;
+    cur.his += (it.food.per_100g.his ?? 0) * f;
+    cur.ile += (it.food.per_100g.ile ?? 0) * f;
+    cur.leu += (it.food.per_100g.leu ?? 0) * f;
+    cur.lys += (it.food.per_100g.lys ?? 0) * f;
+    cur.met_cys += ((it.food.per_100g.met ?? 0) + (it.food.per_100g.cys ?? 0)) * f;
+    cur.phe_tyr += ((it.food.per_100g.phe ?? 0) + (it.food.per_100g.tyr ?? 0)) * f;
+    cur.thr += (it.food.per_100g.thr ?? 0) * f;
+    cur.trp += (it.food.per_100g.trp ?? 0) * f;
+    cur.val += (it.food.per_100g.val ?? 0) * f;
+  }
+  const isEmpty = curProt <= 0;
+
+  // AAS de base et AA limitant (si non vide)
+  let baseScore = 0, baseLimiting = null;
+  if (!isEmpty) {
+    let minR = Infinity;
+    for (const aa of aaKeys) {
+      const r = (cur[aa] / curProt) / FAO_PATTERN_ADULT_2007[aa];
+      if (r < minR) { minR = r; baseLimiting = aa; }
+    }
+    baseScore = Math.min(minR * 100, 100);
+  }
+
+  const skipIds = new Set(currentItems.map((it) => it.food.id));
+  const results = [];
+
+  for (const candidate of allFoods) {
+    if (skipIds.has(candidate.id)) continue;
+    if (culinaryOnly && !isCulinaryCandidate(candidate)) continue;
+    const cp = candidate.per_100g.protein_g ?? 0;
+    if (cp <= 0) continue;
+
+    const cAA = {
+      his: candidate.per_100g.his ?? 0,
+      ile: candidate.per_100g.ile ?? 0,
+      leu: candidate.per_100g.leu ?? 0,
+      lys: candidate.per_100g.lys ?? 0,
+      met_cys: (candidate.per_100g.met ?? 0) + (candidate.per_100g.cys ?? 0),
+      phe_tyr: (candidate.per_100g.phe ?? 0) + (candidate.per_100g.tyr ?? 0),
+      thr: candidate.per_100g.thr ?? 0,
+      trp: candidate.per_100g.trp ?? 0,
+      val: candidate.per_100g.val ?? 0,
+    };
+
+    let bestG, bestScore, bestRatioOnLimiting = 0;
+
+    if (isEmpty) {
+      // Pour une assiette vide, l'AAS est celui de l'aliment seul, indépendant
+      // de la portion. On utilise donc la portion par défaut (1/3 du besoin
+      // journalier, bornée par la densité protéique).
+      bestG = Math.min(
+        defaultPortionForFirst(candidate, dailyTarget ?? 60),
+        maxGramsForFood(candidate),
+      );
+      const sc = score(candidate);
+      bestScore = sc.aas / 100;
+    } else {
+      // Échantillonnage pour trouver la portion optimale.
+      const candMaxG = Math.min(maxG, maxGramsForFood(candidate));
+      bestG = minG;
+      bestScore = -1;
+      for (let g = minG; g <= candMaxG; g += step) {
+        const f = g / 100;
+        const totProt = curProt + cp * f;
+        if (totProt <= 0) continue;
+        let minR = Infinity;
+        for (const aa of aaKeys) {
+          const r = ((cur[aa] + cAA[aa] * f) / totProt) / FAO_PATTERN_ADULT_2007[aa];
+          if (r < minR) minR = r;
+        }
+        if (minR > bestScore) {
+          bestScore = minR;
+          bestG = g;
+          if (baseLimiting) {
+            bestRatioOnLimiting =
+              ((cur[baseLimiting] + cAA[baseLimiting] * f) / totProt) /
+              FAO_PATTERN_ADULT_2007[baseLimiting];
+          }
+        }
+      }
+    }
+
+    const proteinContribution = (cp * bestG) / 100;
+    if (proteinContribution < minProteinContribution) continue;
+
+    const aasCapped = Math.min(bestScore * 100, 100);
+    const inSeason = seasonMonth != null ? isInSeason(candidate, seasonMonth) : null;
+
+    results.push({
+      food: candidate,
+      optimalGrams: bestG,
+      aas: aasCapped,
+      delta_aas: aasCapped - baseScore,
+      originalLimiting: baseLimiting,
+      coversOriginalLimiting:
+        baseLimiting != null && !isEmpty &&
+        cur[baseLimiting] / curProt / FAO_PATTERN_ADULT_2007[baseLimiting] < 1.0 &&
+        bestRatioOnLimiting >= 1.0,
+      proteinContribution,
+      inSeason,
+    });
+  }
+
+  // Tri
+  if (isEmpty) {
+    results.sort((a, b) => {
+      if (seasonMonth != null) {
+        const sa = a.inSeason === true ? 0 : a.inSeason === false ? 2 : 1;
+        const sb = b.inSeason === true ? 0 : b.inSeason === false ? 2 : 1;
+        if (sa !== sb) return sa - sb;
+      }
+      if (b.aas !== a.aas) return b.aas - a.aas;
+      return b.proteinContribution - a.proteinContribution;
+    });
+  } else {
+    results.sort((a, b) => {
+      if (b.delta_aas !== a.delta_aas) return b.delta_aas - a.delta_aas;
+      return b.proteinContribution - a.proteinContribution;
+    });
+  }
+
+  return Number.isFinite(topN) ? results.slice(0, topN) : results;
 }
 
 /**

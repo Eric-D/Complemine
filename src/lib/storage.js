@@ -6,6 +6,7 @@
  */
 
 const NEEDS_KEY = 'complemine.needs.v1';
+const PLATE_KEY = 'complemine.plate.v1';
 
 /**
  * @typedef {{
@@ -33,6 +34,19 @@ const VALID_STAGE = new Set([
   'pregnancy_t3',
   'lactation',
 ]);
+
+/**
+ * @returns {boolean} true si l'utilisateur a déjà des besoins persistés en
+ * localStorage (utile pour distinguer la 1re visite et ouvrir la modale).
+ */
+export function hasPersistedNeeds() {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    return localStorage.getItem(NEEDS_KEY) != null;
+  } catch {
+    return false;
+  }
+}
 
 /** @returns {NeedsState} */
 export function loadNeeds() {
@@ -68,6 +82,48 @@ export function clearNeeds() {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(NEEDS_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Persistance de l'assiette en cours.
+ *
+ * Format stocké : Array<{ id: number|string, grams: number }>.
+ * Au chargement on resolve les ids contre la map d'aliments fournie ;
+ * un id inconnu (ex : combo retiré du dataset, food filtrée) est ignoré.
+ *
+ * @param {Map<number|string, object>} foodsById
+ * @returns {Array<{food: object, grams: number}>}
+ */
+export function loadPlate(foodsById) {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PLATE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out = [];
+    for (const it of parsed) {
+      const food = foodsById.get(it?.id);
+      const grams = Number(it?.grams);
+      if (!food) continue;
+      if (!Number.isFinite(grams) || grams <= 0 || grams > 1000) continue;
+      out.push({ food, grams: Math.round(grams) });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** @param {Array<{food: object, grams: number}>} plate */
+export function savePlate(plate) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const slim = plate.map((it) => ({ id: it.food.id, grams: it.grams }));
+    localStorage.setItem(PLATE_KEY, JSON.stringify(slim));
   } catch {
     // ignore
   }

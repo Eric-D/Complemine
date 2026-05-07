@@ -3,6 +3,7 @@
   import Radar from './Radar.svelte';
   import ScoreTrio from './ScoreTrio.svelte';
   import AbsoluteAA from './AbsoluteAA.svelte';
+  import PieChart from './PieChart.svelte';
 
   /**
    * @type {{
@@ -77,18 +78,36 @@
   </header>
 
   {#if food.is_combo && food.combo_items}
-    <ul class="mt-3 rounded-xl bg-emerald-50/60 p-3 ring-1 ring-emerald-100 space-y-1 text-xs text-stone-700">
-      {#each food.combo_items as item}
-        <li class="flex items-baseline gap-2">
-          <span class="tabular-nums text-stone-500 w-12 shrink-0">{item.grams}&nbsp;g</span>
-          <span class="truncate">{item.label}</span>
-        </li>
-      {/each}
-      <li class="mt-1 flex items-baseline gap-2 border-t border-emerald-100 pt-1 text-[11px]">
-        <span class="tabular-nums text-stone-500 w-12 shrink-0">{food.combo_total_mass}&nbsp;g</span>
-        <span class="font-medium text-stone-700">total du combo</span>
-      </li>
-    </ul>
+    {@const massItems = food.combo_items.map((it) => ({ label: it.label, value: it.grams }))}
+    {@const proteinItems = food.combo_items.map((it) => ({
+      label: it.label,
+      value: ((it.food.per_100g.protein_g ?? 0) * it.grams) / 100,
+    }))}
+    {@const totalProt = proteinItems.reduce((s, x) => s + x.value, 0)}
+    <div class="mt-3 rounded-xl bg-emerald-50/60 p-3 ring-1 ring-emerald-100">
+      <div class="flex flex-wrap items-start gap-3">
+        <div class="flex shrink-0 gap-2">
+          <PieChart items={massItems} size={96} title="Masse" />
+          <PieChart items={proteinItems} size={96} title="Protéines" />
+        </div>
+        <ul class="min-w-0 flex-1 space-y-1 text-xs text-stone-700">
+          {#each food.combo_items as item, i}
+            {@const color = ['#059669', '#65a30d', '#d97706', '#0284c7', '#9333ea', '#e11d48'][i % 6]}
+            {@const protG = ((item.food.per_100g.protein_g ?? 0) * item.grams) / 100}
+            <li class="flex items-baseline gap-2">
+              <span class="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-sm" style="background:{color}"></span>
+              <span class="tabular-nums text-stone-500 w-10 shrink-0">{item.grams}&nbsp;g</span>
+              <span class="min-w-0 flex-1 truncate">{item.label}</span>
+              <span class="tabular-nums text-[10px] text-stone-500 shrink-0">{protG.toFixed(1)}&nbsp;g prot</span>
+            </li>
+          {/each}
+        </ul>
+      </div>
+      <div class="mt-2 flex items-baseline justify-between border-t border-emerald-100 pt-1.5 text-[11px] text-stone-600">
+        <span>Total : <span class="tabular-nums font-medium text-stone-800">{food.combo_total_mass} g</span></span>
+        <span class="tabular-nums font-medium text-stone-800">{totalProt.toFixed(1)} g prot</span>
+      </div>
+    </div>
   {/if}
 
   <!-- Portion -->

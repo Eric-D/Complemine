@@ -41,7 +41,7 @@
   }
 
   // Ordre d'affichage : par ordre alphabétique français des labels.
-  const orderedKeys = Object.keys(FAO_PATTERN_ADULT_2007).toSorted((a, b) =>
+  const orderedKeys = [...Object.keys(FAO_PATTERN_ADULT_2007)].sort((a, b) =>
     AA_LABELS[a].localeCompare(AA_LABELS[b], 'fr'),
   );
 </script>
